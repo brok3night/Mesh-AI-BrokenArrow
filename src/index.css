@@ -1,0 +1,180 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --bg-canvas: #070A10;
+  --bg-surface: #0D121B;
+  --bg-surface-alt: #090D14;
+  --bg-elevated: #151D2B;
+  --border-subtle: #1E293B;
+  --border-strong: #334155;
+  --text-primary: #F1F5F9;
+  --text-secondary: #CBD5E1;
+  --text-muted: #7C8CA4;
+  --radius-card: 8px;
+  --radius-control: 6px;
+  --shadow-surface: none;
+
+  --accent: #06B6D4;
+  --accent-rgb: 6, 182, 212;
+  --accent-hover: #22D3EE;
+  --accent-contrast: #090D14;
+  --accent-text: #67E8F9;
+  --accent-soft: rgba(6, 182, 212, 0.14);
+  --accent-border: rgba(6, 182, 212, 0.44);
+
+  /* Semantic polarity-aware domain tones (default dark) */
+  --tone-emerald: #34D399;
+  --tone-emerald-soft: rgba(16, 185, 129, 0.12);
+  --tone-emerald-border: rgba(16, 185, 129, 0.4);
+
+  --tone-amber: #FBBF24;
+  --tone-amber-soft: rgba(245, 158, 11, 0.13);
+  --tone-amber-border: rgba(245, 158, 11, 0.42);
+
+  --tone-rose: #FB7185;
+  --tone-rose-soft: rgba(244, 63, 94, 0.12);
+  --tone-rose-border: rgba(244, 63, 94, 0.4);
+
+  --tone-violet: #C4B5FD;
+  --tone-violet-soft: rgba(139, 92, 246, 0.12);
+  --tone-violet-border: rgba(139, 92, 246, 0.42);
+
+  --tone-sky: #7DD3FC;
+  --tone-sky-soft: rgba(14, 165, 233, 0.13);
+  --tone-sky-border: rgba(14, 165, 233, 0.42);
+
+  --tone-fuchsia: #F0ABFC;
+  --tone-fuchsia-soft: rgba(217, 70, 239, 0.12);
+  --tone-fuchsia-border: rgba(217, 70, 239, 0.38);
+}
+
+:root[data-polarity="light"] {
+  --tone-emerald: #047857;
+  --tone-emerald-soft: rgba(5, 150, 105, 0.1);
+  --tone-emerald-border: rgba(5, 150, 105, 0.38);
+
+  --tone-amber: #B45309;
+  --tone-amber-soft: rgba(217, 119, 6, 0.11);
+  --tone-amber-border: rgba(217, 119, 6, 0.4);
+
+  --tone-rose: #BE123C;
+  --tone-rose-soft: rgba(225, 29, 72, 0.1);
+  --tone-rose-border: rgba(225, 29, 72, 0.38);
+
+  --tone-violet: #6D28D9;
+  --tone-violet-soft: rgba(124, 58, 237, 0.1);
+  --tone-violet-border: rgba(124, 58, 237, 0.36);
+
+  --tone-sky: #0369A1;
+  --tone-sky-soft: rgba(2, 132, 199, 0.1);
+  --tone-sky-border: rgba(2, 132, 199, 0.38);
+
+  --tone-fuchsia: #A21CAF;
+  --tone-fuchsia-soft: rgba(192, 38, 211, 0.1);
+  --tone-fuchsia-border: rgba(192, 38, 211, 0.36);
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--text-primary);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.theme-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-surface);
+}
+
+.theme-subcard {
+  background-color: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+}
+
+.theme-input {
+  background-color: var(--bg-surface-alt);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  color: var(--text-primary);
+}
+
+.theme-input::placeholder {
+  color: var(--text-muted);
+}
+
+.theme-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.theme-btn-primary {
+  background-color: var(--accent);
+  color: var(--accent-contrast);
+  border-radius: var(--radius-control);
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.theme-btn-primary:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+}
+
+.theme-btn-primary:disabled {
+  background-color: var(--bg-elevated);
+  color: var(--text-muted);
+}
+
+.theme-btn-secondary {
+  background-color: var(--bg-surface-alt);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  border-radius: var(--radius-control);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.theme-btn-secondary:hover:not(:disabled) {
+  background-color: var(--bg-elevated);
+}
+
+/* Precision thin scrollbars for scientific panels */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-surface-alt);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
