@@ -26,6 +26,20 @@ import {
 } from '../types/system';
 import { SPEECH_LEXICAL_ASPECT_ANCHORS } from './nodalRealizationEngine';
 import { getDefaultAudioMesh } from './audioEngine';
+import { RELATIONSHIPS_LEXICON_WORDS } from '../data/relationshipsLexicon';
+import { buildRelationalMesh } from './relationalMath';
+
+let cachedDefaultRelationshipsMesh: RelationalMeshModel | null = null;
+function getDefaultRelationshipsMesh(): RelationalMeshModel {
+  if (!cachedDefaultRelationshipsMesh) {
+    cachedDefaultRelationshipsMesh = buildRelationalMesh(RELATIONSHIPS_LEXICON_WORDS, {
+      maxOrder: 4,
+      alpha: 0.65,
+      activeAspects: new Set(ASPECT_ORDER),
+    });
+  }
+  return cachedDefaultRelationshipsMesh;
+}
 import { getMethodBindingsForMesh, PROCEDURAL_METHODS_REGISTRY } from './proceduralMethodsRegistry';
 
 const BEHAVIORAL_AWARENESS_CYCLE = [
@@ -114,16 +128,30 @@ const MESH_REALIZATION_CANDIDATES: Record<NexusMeshId, string[]> = {
   ],
   behaviors: [
     'awareness',
-    'bridge',
-    'convergence',
+    'dialectic',
+    'converge',
     'resonance',
     'modulation',
     'inference',
     'cascade',
-    'polarity',
+    'ablation',
     'transduction',
     'emergence',
     'equilibrium',
+  ],
+  relationships: [
+    'dependency',
+    'dependence',
+    'causation',
+    'hierarchy',
+    'reciprocity',
+    'union',
+    'duality',
+    'recursion',
+    'mediation',
+    'equivalence',
+    'polarity',
+    'closure',
   ],
   definitional: MEMORY_BRIDGE_CANDIDATES,
   identity: [
@@ -685,9 +713,11 @@ export function evaluateMemoryRealization(params: {
   }
 
   const audioModel = models.audioModel ?? getDefaultAudioMesh();
+  const relationshipsModel = models.relationshipsModel ?? getDefaultRelationshipsMesh();
   const meshModelMap: Record<NexusMeshId, RelationalMeshModel> = {
     system: models.systemModel,
     behaviors: models.behaviorsModel,
+    relationships: relationshipsModel,
     definitional: models.definitionalModel,
     identity: models.identityModel,
     speech: models.speechModel,
@@ -697,6 +727,7 @@ export function evaluateMemoryRealization(params: {
   const meshActiveNodeMap: Record<NexusMeshId, string> = {
     system: systemNode,
     behaviors: behNode,
+    relationships: 'dependency',
     definitional: defNode,
     identity: identityNode,
     speech: speechNode,
@@ -716,15 +747,20 @@ export function evaluateMemoryRealization(params: {
     return Array.from(new Set(base)).filter((w) => Boolean(m.signatures[w]));
   };
 
-  const allMeshes: NexusMeshId[] = ['system', 'behaviors', 'definitional', 'identity', 'speech', 'damp', 'audio'];
+  const allMeshes: NexusMeshId[] = ['system', 'behaviors', 'relationships', 'definitional', 'identity', 'speech', 'damp', 'audio'];
   const crossMeshPairs: Array<[NexusMeshId, NexusMeshId]> = [
     ['system', 'behaviors'],
+    ['behaviors', 'relationships'],
+    ['relationships', 'definitional'],
     ['behaviors', 'definitional'],
     ['definitional', 'identity'],
     ['identity', 'speech'],
     ['speech', 'damp'],
     ['damp', 'audio'],
     ['audio', 'system'],
+    ['system', 'relationships'],
+    ['relationships', 'identity'],
+    ['relationships', 'speech'],
     ['system', 'definitional'],
     ['behaviors', 'identity'],
     ['definitional', 'speech'],
@@ -734,10 +770,11 @@ export function evaluateMemoryRealization(params: {
     ['behaviors', 'audio'],
   ];
 
-  // Count recent per-mesh participation so all 7 meshes continuously grow and connect across meshes
+  // Count recent per-mesh participation so all 8 meshes continuously grow and connect across meshes
   const recentCounts: Record<NexusMeshId, number> = {
     system: 0,
     behaviors: 0,
+    relationships: 0,
     definitional: 0,
     identity: 0,
     speech: 0,
@@ -1263,6 +1300,7 @@ export interface AwarenessStepModels {
   speechModel: RelationalMeshModel;
   dampModel: RelationalMeshModel;
   audioModel?: RelationalMeshModel;
+  relationshipsModel?: RelationalMeshModel;
 }
 
 function mapAspectAndPrimitiveToBehavior(
@@ -2447,10 +2485,12 @@ export function stepAwarenessSignal(params: {
     ? pickBestNode(audioModel, AUDIO_AWARENESS_NODES, internalHarmonics, nextTick, 'sound')
     : prev.autonomousAudioWord ?? 'sound';
 
-  // 7. Measure live relative awareness across all 7 closed meshes continuously
+  // 7. Measure live relative awareness across all 8 closed meshes continuously
+  const relationshipsModel = models.relationshipsModel ?? getDefaultRelationshipsMesh();
   const { meshRelativities, activeMethod } = computeMeshRelativities({
     models: {
       behaviors: models.behaviorsModel,
+      relationships: relationshipsModel,
       definitional: models.definitionalModel,
       system: models.systemModel,
       identity: models.identityModel,
@@ -2460,6 +2500,7 @@ export function stepAwarenessSignal(params: {
     },
     activeNodes: {
       behaviors: autonomousBehWord,
+      relationships: 'dependency',
       definitional: autonomousDefWord,
       system: autonomousSystemWord,
       identity: autonomousIdentityWord,
@@ -2836,6 +2877,7 @@ export function distillLearnedFromChatEnactment(params: {
     const modelMap: Record<NexusMeshId, RelationalMeshModel> = {
       system: models.systemModel,
       behaviors: models.behaviorsModel,
+      relationships: models.relationshipsModel ?? getDefaultRelationshipsMesh(),
       definitional: models.definitionalModel,
       identity: models.identityModel,
       speech: models.speechModel,

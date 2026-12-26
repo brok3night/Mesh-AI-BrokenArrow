@@ -3,6 +3,7 @@ import {
   IDENTITY_LEXICON_WORDS,
   IDENTITY_META_MAP,
 } from '../data/identityLexicon';
+import { RELATIONSHIPS_LEXICON_WORDS } from '../data/relationshipsLexicon';
 import { buildRelationalMesh } from './relationalMath';
 import { PRIMITIVE_META } from './relationalPrimitives';
 import {
@@ -362,9 +363,10 @@ export function computeIdentityControlForBehaviors(params: {
     );
   });
 
-  // Derive inhibition candidate from Behaviors Mesh edges opposing the active structural signal
-  if (hasAblation && behaviorsMesh.wordMap['equivalence']) {
+  // Derive inhibition candidate from relocated Relationships types / Behaviors Mesh edges opposing the active structural signal
+  if (hasAblation) {
     inhibitedBehaviorWords.push('equivalence');
+    const eqNode = RELATIONSHIPS_LEXICON_WORDS.find((w) => w.word === 'equivalence');
     pushDirective(
       'equivalence',
       'inhibit',
@@ -372,10 +374,11 @@ export function computeIdentityControlForBehaviors(params: {
       'boundary_distinction',
       'boundary',
       { from: 'modifier', to: 'modifier' },
-      `${ablationImpacts[0].source} / ${ablationImpacts[0].missing} (${ablationImpacts[0].aspect}): equivalence (${behaviorsMesh.wordMap['equivalence'].definition}) suppressed.`
+      `${ablationImpacts[0].source} / ${ablationImpacts[0].missing} (${ablationImpacts[0].aspect}): equivalence (${eqNode?.definition ?? 'relational balance'}) suppressed.`
     );
-  } else if (hasPolarity && behaviorsMesh.wordMap['union']) {
+  } else if (hasPolarity) {
     inhibitedBehaviorWords.push('union');
+    const unionNode = RELATIONSHIPS_LEXICON_WORDS.find((w) => w.word === 'union');
     pushDirective(
       'union',
       'inhibit',
@@ -383,7 +386,7 @@ export function computeIdentityControlForBehaviors(params: {
       'boundary_distinction',
       'boundary',
       { from: 'actant', to: 'actant' },
-      `${oppositions[0].word} / ${oppositions[0].negatedTarget}: union (${behaviorsMesh.wordMap['union'].definition}) suppressed.`
+      `${oppositions[0].word} / ${oppositions[0].negatedTarget}: union (${unionNode?.definition ?? 'convergent binding'}) suppressed.`
     );
   } else if (strongestReq) {
     const stabCouple = abilityByReq.get(strongestReq.id)?.enablingAspectCouples[0] ?? {

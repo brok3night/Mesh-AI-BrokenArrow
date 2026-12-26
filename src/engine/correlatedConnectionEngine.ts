@@ -24,6 +24,7 @@ import {
 const ALL_NEXUS_MESHES: NexusMeshId[] = [
   'system',
   'behaviors',
+  'relationships',
   'definitional',
   'identity',
   'speech',
@@ -391,6 +392,7 @@ export function projectCorrelatedConnectionsAcrossMeshes(params: {
   const meshCounts: Record<NexusMeshId, number> = {
     system: 0,
     behaviors: 0,
+    relationships: 0,
     definitional: 0,
     identity: 0,
     speech: 0,

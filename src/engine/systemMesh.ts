@@ -37,6 +37,9 @@ import {
 } from './audioEngine';
 import { computeGradualInversionMatrix } from './gradualInversionEngine';
 import { computeDualHubReasoningCoordination } from './dualHubReasoningEngine';
+import { RELATIONSHIPS_LEXICON_WORDS } from '../data/relationshipsLexicon';
+import { buildRelationalMesh } from './relationalMath';
+import { computeBidirectionalRelationshipBehaviorCoupling } from './relationshipsEngine';
 import {
   analyzeContextualPredicateSignature,
   reconcileSpeechRolesWithLexicon,
@@ -96,6 +99,18 @@ const MODEL_ADJACENCY_CACHE = new WeakMap<
   RelationalMeshModel,
   Map<string, DirectedAspectEdge[]>
 >();
+
+let cachedDefaultRelationshipsMesh: RelationalMeshModel | null = null;
+function getDefaultRelationshipsMesh(): RelationalMeshModel {
+  if (!cachedDefaultRelationshipsMesh) {
+    cachedDefaultRelationshipsMesh = buildRelationalMesh(RELATIONSHIPS_LEXICON_WORDS, {
+      maxOrder: 4,
+      alpha: 0.65,
+      activeAspects: new Set(ASPECT_ORDER),
+    });
+  }
+  return cachedDefaultRelationshipsMesh;
+}
 
 function getOutEdgesForModel(
   model: RelationalMeshModel,
@@ -3216,7 +3231,8 @@ export function enactOnTargetMesh(
   priorDampContext?: DampExchangeContext | null,
   dampMesh?: RelationalMeshModel,
   liveAwareness?: LiveAwarenessCognitionContext | null,
-  audioMesh?: RelationalMeshModel
+  audioMesh?: RelationalMeshModel,
+  relationshipsMesh?: RelationalMeshModel
 ): SystemEnactmentResult {
   const parse = comprehendGeneralQuestion(
     rawQuestion,
@@ -3232,6 +3248,7 @@ export function enactOnTargetMesh(
   const activeIdentityMesh = identityMesh ?? getDefaultIdentityMesh();
   const activeDampMesh = dampMesh ?? getDefaultDampMesh();
   const activeAudioMesh = audioMesh ?? getDefaultAudioMesh();
+  const activeRelationshipsMesh = relationshipsMesh ?? getDefaultRelationshipsMesh();
 
   // 0. Behaviors-Mesh pre-facilitation: apply stored operation signatures relative to target anchors & live awareness
   const preBehaviorMod = computePreEnactmentBehaviorModulation(
@@ -4052,6 +4069,20 @@ export function enactOnTargetMesh(
     meaningConsolidation,
     structuralInference,
     behaviorsFacilitation,
+    relationshipBehaviorCoupling: computeBidirectionalRelationshipBehaviorCoupling({
+      relationshipsMesh: activeRelationshipsMesh,
+      behaviorsMesh: activeBehaviorsMesh,
+      targetMesh,
+      activeBehaviorWeights: Object.fromEntries(
+        behaviorsFacilitation.activatedBehaviors.map((b) => [b.word, b.activation])
+      ),
+      aspectWeights: effectiveAspectWeights,
+      activePrimitives:
+        behaviorsFacilitation.storedSignaturesApplied[0]?.targetPrimitives ?? [],
+      hasAblation: ablationImpacts.length > 0 || ablatedSet.size > 0,
+      hasOpposition: oppositions.length > 0,
+      anchorLabel: anchors[0] ?? focalWord,
+    }),
     systemBehaviorPathings,
     identityResolution,
     speechRealization,

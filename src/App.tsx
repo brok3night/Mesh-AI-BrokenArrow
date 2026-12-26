@@ -17,6 +17,7 @@ import {
 import { ASPECT_ORDER, INITIAL_CLOSED_LEXICON } from './data/closedLexicon';
 import { SYSTEM_LEXICON_WORDS, SYSTEM_META_MAP } from './data/systemLexicon';
 import { BEHAVIORS_LEXICON_WORDS, BEHAVIORS_META_MAP } from './data/behaviorsLexicon';
+import { RELATIONSHIPS_LEXICON_WORDS, RELATIONSHIPS_META_MAP } from './data/relationshipsLexicon';
 import { IDENTITY_LEXICON_WORDS, IDENTITY_META_MAP } from './data/identityLexicon';
 import { SPEECH_LEXICON_WORDS, SPEECH_META_MAP } from './data/speechLexicon';
 import { DAMP_LEXICON_WORDS, DAMP_META_MAP } from './data/dampLexicon';
@@ -31,6 +32,7 @@ import {
 } from './engine/behaviorsEngine';
 import { extractDampContextFromEnactment, probeDampNode } from './engine/dampEngine';
 import { probeAudioNode } from './engine/audioEngine';
+import { probeRelationshipsNode } from './engine/relationshipsEngine';
 import {
   createInitialAwarenessState,
   distillLearnedFromChatEnactment,
@@ -70,6 +72,7 @@ import { CorrelatedMappingView } from './components/CorrelatedMappingView';
 import { DefinitionConnectivityView } from './components/DefinitionConnectivityView';
 import { MeshArchitectureView } from './components/MeshArchitectureView';
 import { BehaviorsOperationBar } from './components/BehaviorsMeshView';
+import { RelationshipsOperationBar } from './components/RelationshipsMeshView';
 import { IdentityOperationBar } from './components/IdentityMeshView';
 import { SpeechRulesBar } from './components/SpeechMeshView';
 import { DampOperationBar } from './components/DampMeshView';
@@ -99,6 +102,7 @@ type MeshType = NexusMeshId;
 const MESH_TYPES: Array<{ id: MeshType; label: string }> = [
   { id: 'system', label: 'System' },
   { id: 'behaviors', label: 'Behaviors' },
+  { id: 'relationships', label: 'Relationships' },
   { id: 'definitional', label: 'Definitional' },
   { id: 'identity', label: 'Identity' },
   { id: 'speech', label: 'Speech' },
@@ -123,7 +127,9 @@ export default function App() {
   const [selectedSystemWord, setSelectedSystemWord] = useState<string>('how');
   const [compareSystemWord, setCompareSystemWord] = useState<string | null>('without');
   const [selectedBehaviorWord, setSelectedBehaviorWord] = useState<string>('cascade');
-  const [compareBehaviorWord, setCompareBehaviorWord] = useState<string | null>('polarity');
+  const [compareBehaviorWord, setCompareBehaviorWord] = useState<string | null>('dialectic');
+  const [selectedRelationshipWord, setSelectedRelationshipWord] = useState<string>('dependency');
+  const [compareRelationshipWord, setCompareRelationshipWord] = useState<string | null>('causation');
   const [selectedIdentityWord, setSelectedIdentityWord] = useState<string>('identity');
   const [compareIdentityWord, setCompareIdentityWord] = useState<string | null>('boundary');
   const [selectedSpeechWord, setSelectedSpeechWord] = useState<string>('syntax');
@@ -174,6 +180,9 @@ export default function App() {
     Array<Omit<StoredOperationSignature, 'definitionalAnchorExamples'>>
   >([]);
   const [showBehaviorsCanvasHighlight, setShowBehaviorsCanvasHighlight] = useState<boolean>(true);
+  const [relationshipProbeInput, setRelationshipProbeInput] = useState<string>('');
+  const [committedRelationshipProbe, setCommittedRelationshipProbe] = useState<string>('');
+  const [showRelationshipsCanvasHighlight, setShowRelationshipsCanvasHighlight] = useState<boolean>(true);
 
   // Identity Mesh objective audit & subjective reality probe state
   const [identityProbeInput, setIdentityProbeInput] = useState<string>('eye');
@@ -225,6 +234,16 @@ export default function App() {
     [maxOrder, alpha, activeAspects]
   );
 
+  const baseRelationshipsModel = useMemo(
+    () =>
+      buildRelationalMesh(RELATIONSHIPS_LEXICON_WORDS, {
+        maxOrder,
+        alpha,
+        activeAspects,
+      }),
+    [maxOrder, alpha, activeAspects]
+  );
+
   const baseIdentityModel = useMemo(
     () =>
       buildRelationalMesh(IDENTITY_LEXICON_WORDS, {
@@ -269,6 +288,7 @@ export default function App() {
     () => ({
       system: baseSystemModel,
       behaviors: baseBehaviorsModel,
+      relationships: baseRelationshipsModel,
       definitional: baseDefinitionalModel,
       identity: baseIdentityModel,
       speech: baseSpeechModel,
@@ -278,6 +298,7 @@ export default function App() {
     [
       baseSystemModel,
       baseBehaviorsModel,
+      baseRelationshipsModel,
       baseDefinitionalModel,
       baseIdentityModel,
       baseSpeechModel,
@@ -292,6 +313,7 @@ export default function App() {
       {
         systemModel: baseSystemModel,
         behaviorsModel: baseBehaviorsModel,
+        relationshipsModel: baseRelationshipsModel,
         definitionalModel: baseDefinitionalModel,
         identityModel: baseIdentityModel,
         speechModel: baseSpeechModel,
@@ -303,7 +325,7 @@ export default function App() {
     )
   );
 
-  // Resolve initial applicable nodal edges across all 7 meshes + cross-mesh links + per-connection insights
+  // Resolve initial applicable nodal edges across all 8 meshes + cross-mesh links + per-connection insights
   const [realizedBundle, setRealizedBundle] = useState<{
     nodalSpecs: RealizedNodalEdgeSpec[];
     crossMeshConnections: CrossMeshConnection[];
@@ -316,6 +338,7 @@ export default function App() {
     const perMeshAiEdgeCount: Record<NexusMeshId, number> = {
       system: 0,
       behaviors: 0,
+      relationships: 0,
       definitional: 0,
       identity: 0,
       speech: 0,
@@ -325,6 +348,7 @@ export default function App() {
     const activeNodesByMesh: Record<NexusMeshId, string> = {
       system: awarenessState.autonomousSystemWord,
       behaviors: awarenessState.autonomousBehWord,
+      relationships: 'dependency',
       definitional: awarenessState.autonomousDefWord,
       identity: awarenessState.autonomousIdentityWord,
       speech: awarenessState.autonomousSpeechWord,
@@ -395,6 +419,7 @@ export default function App() {
       'definitional',
       'system',
       'behaviors',
+      'relationships',
       'identity',
       'speech',
       'damp',
@@ -456,6 +481,7 @@ export default function App() {
   const model = liveModels.definitional;
   const systemModel = liveModels.system;
   const behaviorsModel = liveModels.behaviors;
+  const relationshipsModel = liveModels.relationships;
   const identityModel = liveModels.identity;
   const speechModel = liveModels.speech;
   const dampModel = liveModels.damp;
@@ -513,6 +539,7 @@ export default function App() {
     const perMeshAiEdgeCount: Record<NexusMeshId, number> = {
       system: 0,
       behaviors: 0,
+      relationships: 0,
       definitional: 0,
       identity: 0,
       speech: 0,
@@ -526,6 +553,7 @@ export default function App() {
     const activeNodesByMesh: Record<NexusMeshId, string> = {
       system: awarenessState.autonomousSystemWord,
       behaviors: awarenessState.autonomousBehWord,
+      relationships: 'dependency',
       definitional: awarenessState.autonomousDefWord,
       identity: awarenessState.autonomousIdentityWord,
       speech: awarenessState.autonomousSpeechWord,
@@ -779,6 +807,7 @@ export default function App() {
   const awarenessInputsRef = useRef({
     systemModel,
     behaviorsModel,
+    relationshipsModel,
     definitionalModel: model,
     identityModel,
     speechModel,
@@ -789,6 +818,7 @@ export default function App() {
   awarenessInputsRef.current = {
     systemModel,
     behaviorsModel,
+    relationshipsModel,
     definitionalModel: model,
     identityModel,
     speechModel,
@@ -1033,8 +1063,21 @@ export default function App() {
     ]
   );
 
+  const relationshipProbeResult = useMemo(
+    () =>
+      probeRelationshipsNode(
+        selectedRelationshipWord,
+        committedRelationshipProbe,
+        relationshipsModel,
+        behaviorsModel,
+        model
+      ),
+    [selectedRelationshipWord, committedRelationshipProbe, relationshipsModel, behaviorsModel, model]
+  );
+
   const isSystemMesh = activeMeshType === 'system';
   const isBehaviorsMesh = activeMeshType === 'behaviors';
+  const isRelationshipsMesh = activeMeshType === 'relationships';
   const isIdentityMesh = activeMeshType === 'identity';
   const isSpeechMesh = activeMeshType === 'speech';
   const isDampMesh = activeMeshType === 'damp';
@@ -1043,6 +1086,8 @@ export default function App() {
     ? systemModel
     : isBehaviorsMesh
     ? behaviorsModel
+    : isRelationshipsMesh
+    ? relationshipsModel
     : isIdentityMesh
     ? identityModel
     : isSpeechMesh
@@ -1056,6 +1101,8 @@ export default function App() {
     ? selectedSystemWord
     : isBehaviorsMesh
     ? selectedBehaviorWord
+    : isRelationshipsMesh
+    ? selectedRelationshipWord
     : isIdentityMesh
     ? selectedIdentityWord
     : isSpeechMesh
@@ -1069,6 +1116,8 @@ export default function App() {
     ? compareSystemWord
     : isBehaviorsMesh
     ? compareBehaviorWord
+    : isRelationshipsMesh
+    ? compareRelationshipWord
     : isIdentityMesh
     ? compareIdentityWord
     : isSpeechMesh
@@ -1082,6 +1131,8 @@ export default function App() {
     ? setSelectedSystemWord
     : isBehaviorsMesh
     ? setSelectedBehaviorWord
+    : isRelationshipsMesh
+    ? setSelectedRelationshipWord
     : isIdentityMesh
     ? setSelectedIdentityWord
     : isSpeechMesh
@@ -1095,6 +1146,8 @@ export default function App() {
     ? setCompareSystemWord
     : isBehaviorsMesh
     ? setCompareBehaviorWord
+    : isRelationshipsMesh
+    ? setCompareRelationshipWord
     : isIdentityMesh
     ? setCompareIdentityWord
     : isSpeechMesh
@@ -1104,6 +1157,25 @@ export default function App() {
     : isAudioMesh
     ? setCompareAudioWord
     : setCompareWord;
+
+  const relationshipsHighlight = useMemo<EnactedDefinitionalHighlight | null>(() => {
+    if (!showRelationshipsCanvasHighlight) return null;
+    const highlightedWords = relationshipProbeResult.highlightedRelationshipWords;
+    if (highlightedWords.length === 0) return null;
+    const hSet = new Set(highlightedWords);
+    const highlightedEdges = relationshipsModel.edges
+      .filter((e) => hSet.has(e.source) && hSet.has(e.target))
+      .slice(0, 28)
+      .map((e) => `${e.source}->${e.target}`);
+    return {
+      question: relationshipProbeResult.probeInput,
+      statement: relationshipProbeResult.summary,
+      primaryWord: selectedRelationshipWord,
+      compareWord: highlightedWords.find((w) => w !== selectedRelationshipWord) ?? null,
+      highlightedWords,
+      highlightedEdges,
+    };
+  }, [showRelationshipsCanvasHighlight, relationshipProbeResult, relationshipsModel, selectedRelationshipWord]);
 
 
 
@@ -1349,10 +1421,22 @@ export default function App() {
     setActiveView('mesh');
   };
 
+  const inspectInRelationshipsMesh = (w: string, query?: string) => {
+    if (relationshipsModel.wordMap[w]) setSelectedRelationshipWord(w);
+    if (query?.trim()) {
+      setRelationshipProbeInput(query.trim());
+      setCommittedRelationshipProbe(query.trim());
+    }
+    setShowRelationshipsCanvasHighlight(true);
+    setActiveMeshType('relationships');
+    setActiveView('mesh');
+  };
+
   const handleInspectCrossMesh = (meshId: NexusMeshId, word: string, query?: string) => {
     if (meshId === 'definitional') inspectInDefinitionalMesh(word);
     else if (meshId === 'system') inspectInSystemMesh(word);
     else if (meshId === 'behaviors') inspectInBehaviorsMesh(word);
+    else if (meshId === 'relationships') inspectInRelationshipsMesh(word, query);
     else if (meshId === 'identity') inspectInIdentityMesh(word, query);
     else if (meshId === 'speech') inspectInSpeechMesh(word, query);
     else if (meshId === 'damp') inspectInDampMesh(word, query);
@@ -1561,6 +1645,7 @@ export default function App() {
   const meshNodeStats: Record<MeshType, { count: number; focus: string }> = {
     system: { count: systemModel.words.length, focus: selectedSystemWord },
     behaviors: { count: behaviorsModel.words.length, focus: selectedBehaviorWord },
+    relationships: { count: relationshipsModel.words.length, focus: selectedRelationshipWord },
     definitional: { count: model.words.length, focus: selectedWord },
     identity: { count: identityModel.words.length, focus: selectedIdentityWord },
     speech: { count: speechModel.words.length, focus: selectedSpeechWord },
@@ -1577,6 +1662,7 @@ export default function App() {
 
   const MESH_OPERATION_TAB_LABELS: Partial<Record<MeshType, string>> = {
     behaviors: 'Operations',
+    relationships: 'Coupling',
     identity: 'Identity',
     speech: 'Syntax',
     damp: 'DAMP',
@@ -1592,7 +1678,7 @@ export default function App() {
     {
       id: 'architecture',
       label: 'Mesh Roles & Hubs',
-      desc: '7 roles · System + Behaviors',
+      desc: '8 roles · R ↔ B coupling',
       icon: Network,
     },
     {
@@ -1633,39 +1719,95 @@ export default function App() {
     },
   ];
 
+  const MESH_OPERATION_TAB_TONES: Partial<
+    Record<MeshType, import('./components/UnifiedLeftMenu').LeftMenuTabTone>
+  > = {
+    behaviors: 'amber',
+    relationships: 'fuchsia',
+    identity: 'rose',
+    speech: 'sky',
+    damp: 'sky',
+    audio: 'emerald',
+  };
+
   const activeMeshPanelLabel = MESH_OPERATION_TAB_LABELS[activeMeshType];
+  const activeMeshPanelTone = MESH_OPERATION_TAB_TONES[activeMeshType] ?? 'sky';
   const systemModuleHasPortaledPanels =
     activeSystemSubTab === 'connectivity' || activeSystemSubTab === 'correlations';
 
   const leftMenuTabs: LeftMenuTabItem[] = useMemo(() => {
     if (activeView === 'mesh') {
-      const items: LeftMenuTabItem[] = [{ id: 'meshes', label: 'Meshes', badge: MESH_TYPES.length }];
+      const items: LeftMenuTabItem[] = [
+        {
+          id: 'meshes',
+          label: 'Meshes',
+          badge: MESH_TYPES.length,
+          group: 'primary',
+          tone: 'accent',
+        },
+      ];
       if (activeMeshPanelLabel) {
-        items.push({ id: 'mesh-panel', label: activeMeshPanelLabel });
+        items.push({
+          id: 'mesh-panel',
+          label: activeMeshPanelLabel,
+          group: 'subsection',
+          tone: activeMeshPanelTone,
+        });
       }
-      items.push({ id: 'inspector', label: 'Inspector' });
+      items.push({
+        id: 'inspector',
+        label: 'Inspector',
+        group: 'utility',
+        tone: 'violet',
+      });
       return items;
     }
     if (activeView === 'system') {
       const items: LeftMenuTabItem[] = [
-        { id: 'modules', label: 'Modules', badge: SYSTEM_MODULE_ITEMS.length },
+        {
+          id: 'modules',
+          label: 'Modules',
+          badge: SYSTEM_MODULE_ITEMS.length,
+          group: 'primary',
+          tone: 'accent',
+        },
       ];
       if (systemModuleHasPortaledPanels) {
-        items.push({ id: 'sys-filters', label: 'Filters' });
-        items.push({ id: 'sys-detail', label: 'Detail' });
+        items.push({
+          id: 'sys-filters',
+          label: 'Filters',
+          group: 'subsection',
+          tone: 'sky',
+        });
+        items.push({
+          id: 'sys-detail',
+          label: 'Detail',
+          group: 'subsection',
+          tone: 'emerald',
+        });
       }
       return items;
     }
     return [
-      { id: 'chat-aspects', label: 'Aspects' },
-      { id: 'chat-controls', label: 'Thread', badge: chatTurns.length },
+      { id: 'chat-aspects', label: 'Aspects', group: 'primary', tone: 'accent' },
+      {
+        id: 'chat-controls',
+        label: 'Thread',
+        badge: chatTurns.length,
+        group: 'utility',
+        tone: 'violet',
+      },
     ];
   }, [
     activeView,
     activeMeshPanelLabel,
+    activeMeshPanelTone,
     systemModuleHasPortaledPanels,
     chatTurns.length,
   ]);
+
+  const leftMenuSectionLabel =
+    activeView === 'mesh' ? 'Meshes' : activeView === 'system' ? 'System' : 'Chat';
 
   const leftMenuContextLabel =
     activeView === 'mesh'
@@ -1674,25 +1816,39 @@ export default function App() {
       ? SYSTEM_MODULE_ITEMS.find((m) => m.id === activeSystemSubTab)?.label ?? 'System'
       : 'Comprehension Chat';
 
-  // Self-propagate active tab whenever main section, mesh, or system module changes
+  const leftMenuContextTone: import('./components/UnifiedLeftMenu').LeftMenuTabTone =
+    activeView === 'mesh'
+      ? MESH_OPERATION_TAB_TONES[activeMeshType] ?? 'accent'
+      : activeView === 'system'
+      ? systemModuleHasPortaledPanels
+        ? 'sky'
+        : 'accent'
+      : 'accent';
+
+  const lastTabByViewRef = useRef<Record<AppView, string>>({
+    mesh: 'meshes',
+    system: 'modules',
+    chat: 'chat-aspects',
+  });
+
   useEffect(() => {
     const validIds = new Set(leftMenuTabs.map((t) => t.id));
     if (!validIds.has(activeLeftTab)) {
-      setActiveLeftTab(leftMenuTabs[0]?.id ?? 'meshes');
-    }
-  }, [leftMenuTabs, activeLeftTab]);
-
-  // Ensure switching main section surfaces its primary contextual tab cleanly
-  const handleSelectMainView = (nextView: AppView) => {
-    setActiveView(nextView);
-    if (nextView === 'mesh') {
-      setActiveLeftTab((prev) =>
-        prev === 'inspector' || prev === 'mesh-panel' ? prev : 'meshes'
-      );
-    } else if (nextView === 'system') {
-      setActiveLeftTab('modules');
+      const fallback = leftMenuTabs[0]?.id ?? 'meshes';
+      lastTabByViewRef.current[activeView] = fallback;
+      setActiveLeftTab(fallback);
     } else {
-      setActiveLeftTab('chat-aspects');
+      lastTabByViewRef.current[activeView] = activeLeftTab;
+    }
+  }, [leftMenuTabs, activeLeftTab, activeView]);
+
+  // Preserve the user's tab location inside each main section when switching back
+  const handleSelectMainView = (nextView: AppView) => {
+    lastTabByViewRef.current[activeView] = activeLeftTab;
+    setActiveView(nextView);
+    const remembered = lastTabByViewRef.current[nextView];
+    if (remembered) {
+      setActiveLeftTab(remembered);
     }
   };
 
@@ -1701,7 +1857,18 @@ export default function App() {
       <UnifiedLeftMenu
         activeView={activeView}
         onSelectView={handleSelectMainView}
+        sectionLabel={leftMenuSectionLabel}
         contextLabel={leftMenuContextLabel}
+        contextTone={leftMenuContextTone}
+        onClickSectionBreadcrumb={() =>
+          setActiveLeftTab(
+            activeView === 'mesh'
+              ? 'meshes'
+              : activeView === 'system'
+              ? 'modules'
+              : 'chat-aspects'
+          )
+        }
         tabs={leftMenuTabs}
         activeTabId={activeLeftTab}
         onSelectTab={setActiveLeftTab}
@@ -1739,12 +1906,7 @@ export default function App() {
                       type="button"
                       role="tab"
                       aria-selected={isSelected}
-                      onClick={() => {
-                        setActiveMeshType(mesh.id);
-                        if (MESH_OPERATION_TAB_LABELS[mesh.id]) {
-                          setActiveLeftTab('mesh-panel');
-                        }
-                      }}
+                      onClick={() => setActiveMeshType(mesh.id)}
                       className={`relative w-full px-2.5 py-2 text-left transition-colors cursor-pointer flex items-center justify-between gap-2 border ${
                         isSelected
                           ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-text)]'
@@ -1850,6 +2012,31 @@ export default function App() {
                 }
                 onReturnToSystemNexus={() => handleSelectMainView('chat')}
               />
+            )}
+
+            {isRelationshipsMesh && (
+              <div className="p-3">
+                <RelationshipsOperationBar
+                  selectedWord={selectedRelationshipWord}
+                  meta={RELATIONSHIPS_META_MAP[selectedRelationshipWord] ?? null}
+                  probeInput={relationshipProbeInput}
+                  onProbeInputChange={setRelationshipProbeInput}
+                  onRunProbe={() => {
+                    setCommittedRelationshipProbe(relationshipProbeInput);
+                    setShowRelationshipsCanvasHighlight(true);
+                  }}
+                  probeResult={relationshipProbeResult}
+                  showCanvasHighlight={showRelationshipsCanvasHighlight}
+                  onToggleCanvasHighlight={() => setShowRelationshipsCanvasHighlight((v) => !v)}
+                  onSelectWord={(w) => {
+                    if (relationshipsModel.wordMap[w]) {
+                      setSelectedRelationshipWord(w);
+                      setShowRelationshipsCanvasHighlight(true);
+                    }
+                  }}
+                  onJumpToBehavior={(w) => inspectInBehaviorsMesh(w)}
+                />
+              </div>
             )}
 
             {isIdentityMesh && (
@@ -2047,12 +2234,23 @@ export default function App() {
                   }
                 : undefined
             }
+            relationshipsMetaMap={isRelationshipsMesh ? RELATIONSHIPS_META_MAP : undefined}
+            relationshipsInspection={
+              isRelationshipsMesh
+                ? {
+                    probeResult: relationshipProbeResult,
+                    onJumpToMeshNode: (meshId, node) => handleInspectCrossMesh(meshId, node),
+                  }
+                : undefined
+            }
             onStoreDefinitionalSignature={handleStoreSignatureFromWord}
             headerTitle={
               isSystemMesh
                 ? 'Closed System Set'
                 : isBehaviorsMesh
                 ? 'Closed Behaviors Set'
+                : isRelationshipsMesh
+                ? 'Closed Relationships Set'
                 : isIdentityMesh
                 ? 'Closed Identity Set'
                 : isSpeechMesh
@@ -2099,12 +2297,7 @@ export default function App() {
                       type="button"
                       role="tab"
                       aria-selected={isSelected}
-                      onClick={() => {
-                        setActiveSystemSubTab(subTab.id);
-                        if (subTab.id === 'connectivity' || subTab.id === 'correlations') {
-                          setActiveLeftTab('sys-filters');
-                        }
-                      }}
+                      onClick={() => setActiveSystemSubTab(subTab.id)}
                       className={`w-full px-2.5 py-2 text-left border transition-colors cursor-pointer flex items-start gap-2.5 ${
                         isSelected
                           ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-text)]'
@@ -2323,6 +2516,8 @@ export default function App() {
                     enactedHighlight={
                       isBehaviorsMesh
                         ? behaviorsHighlight
+                        : isRelationshipsMesh
+                        ? relationshipsHighlight
                         : isIdentityMesh
                         ? identityHighlight
                         : isSpeechMesh
@@ -2336,6 +2531,8 @@ export default function App() {
                     enactedLabel={
                       isBehaviorsMesh
                         ? 'Active Behavior Signature'
+                        : isRelationshipsMesh
+                        ? 'Active R ↔ B Coupling'
                         : isIdentityMesh
                         ? 'Active Identity State'
                         : isSpeechMesh
@@ -2349,6 +2546,8 @@ export default function App() {
                     onDismissEnactedHighlight={
                       isBehaviorsMesh
                         ? () => setShowBehaviorsCanvasHighlight(false)
+                        : isRelationshipsMesh
+                        ? () => setShowRelationshipsCanvasHighlight(false)
                         : isIdentityMesh
                         ? () => setShowIdentityCanvasHighlight(false)
                         : isSpeechMesh
@@ -2364,6 +2563,8 @@ export default function App() {
                         ? awarenessState.autonomousSystemWord
                         : isBehaviorsMesh
                         ? awarenessState.autonomousBehWord
+                        : isRelationshipsMesh
+                        ? selectedRelationshipWord
                         : isIdentityMesh
                         ? awarenessState.autonomousIdentityWord
                         : isSpeechMesh

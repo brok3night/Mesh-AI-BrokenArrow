@@ -27,6 +27,7 @@ type OriginFilter = 'all' | 'corpus_knowledge' | 'intrinsic_definitional';
 const MESH_LABEL: Record<NexusMeshId, string> = {
   system: 'System',
   behaviors: 'Behaviors',
+  relationships: 'Relationships',
   definitional: 'Definitional',
   identity: 'Identity',
   speech: 'Speech',

@@ -577,6 +577,7 @@ export interface SpeechProbeResult {
 export type NexusMeshId =
   | 'system'
   | 'behaviors'
+  | 'relationships'
   | 'definitional'
   | 'identity'
   | 'speech'
@@ -817,6 +818,8 @@ export interface SystemEnactmentResult {
   structuralInference: StructuralInferenceReport;
   /** Behaviors-mesh signature reasoning & System facilitation result relative to target mesh */
   behaviorsFacilitation?: BehaviorFacilitationResult;
+  /** Bidirectional feedback coupling between Relationships and Behaviors meshes */
+  relationshipBehaviorCoupling?: RelationshipBehaviorCoupling;
   /** Directed relational pathings inside System Mesh routing triggers through Behaviors bridges into statement resolution */
   systemBehaviorPathings?: SystemBehaviorPathing[];
   /** Identity Mesh objective requirement audit & subjective first-person reality voice */
@@ -1022,6 +1025,7 @@ export interface StoredOperationSignature {
   posProfile: Record<PartOfSpeech, number>;
   preferredOrder: number;
   targetPrimitives: RelationalPrimitiveId[];
+  linkedRelationshipTypes?: string[];
   systemOperators: string[];
   definitionalAnchorExamples: string[];
 }
@@ -1840,4 +1844,125 @@ export interface ContextualPredicateSignature {
   reverseCapabilityNote: string | null;
   polarityConflictDetail: string | null;
 }
+
+// ===================== RELATIONSHIPS MESH TYPES =====================
+
+export type RelationshipCategory =
+  | 'relationship_type'
+  | 'aspect_channel'
+  | 'pos_interface'
+  | 'topology_role'
+  | 'relational_posture'
+  | 'relational_connector';
+
+export type RelationshipDirectionality =
+  | 'unidirectional'
+  | 'bidirectional'
+  | 'undirected'
+  | 'recursive';
+
+export interface RelationshipNodeMeta {
+  word: string;
+  category: RelationshipCategory;
+  role: string;
+  structuralRule: string;
+  directionality: RelationshipDirectionality;
+  transitive: boolean;
+  connectedAspects: AspectType[];
+  connectedPos: PartOfSpeech[];
+  /** Behaviors directly modulated when this relationship is active */
+  affectsBehaviors: string[];
+  /** Behaviors that reinforce, weaken, invert, or form this relationship */
+  affectedByBehaviors: string[];
+  /** Primitive family represented by this node */
+  primitives: RelationalPrimitiveId[];
+  /** Cross-mesh anchors across System, Identity, Speech, DAMP, Audio */
+  crossMeshLinks: Partial<Record<Exclude<NexusMeshId, 'relationships'>, string[]>>;
+  programmaticMethods?: string[];
+}
+
+export interface RelationshipWord extends LexiconWord {
+  category: RelationshipCategory;
+  role: string;
+  structuralRule: string;
+  directionality: RelationshipDirectionality;
+  transitive: boolean;
+  connectedAspects: AspectType[];
+  connectedPos: PartOfSpeech[];
+  affectsBehaviors: string[];
+  affectedByBehaviors: string[];
+  primitives: RelationalPrimitiveId[];
+  crossMeshLinks: Partial<Record<Exclude<NexusMeshId, 'relationships'>, string[]>>;
+  programmaticMethods?: string[];
+}
+
+export type RelationshipEffectMode =
+  | 'strengthens'
+  | 'weakens'
+  | 'inverts'
+  | 'forms'
+  | 'gates';
+
+export interface RelationshipToBehaviorEffect {
+  relationshipWord: string;
+  behaviorWord: string;
+  aspect: AspectType;
+  delta: number;
+  effectMode: 'amplifies' | 'inhibits' | 'steers' | 'gates';
+  rationale: string;
+}
+
+export interface BehaviorToRelationshipEffect {
+  behaviorWord: string;
+  relationshipWord: string;
+  aspect: AspectType;
+  delta: number;
+  effectMode: RelationshipEffectMode;
+  rationale: string;
+}
+
+export interface RelationshipBehaviorCoupling {
+  activeRelationships: Array<{
+    word: string;
+    category: RelationshipCategory;
+    activation: number;
+    equilibriumWeight: number;
+    directionality: RelationshipDirectionality;
+  }>;
+  relationshipsAffectBehavior: RelationshipToBehaviorEffect[];
+  behaviorAffectsRelationships: BehaviorToRelationshipEffect[];
+  connectedAspectsSummary: Array<{
+    aspect: AspectType;
+    relationshipStrength: number;
+    behaviorStrength: number;
+    coupledRelationships: string[];
+    coupledBehaviors: string[];
+  }>;
+  posInterfaceSummary: Array<{
+    pos: PartOfSpeech;
+    relationshipTypes: string[];
+    behaviorOperators: string[];
+    weight: number;
+  }>;
+  feedbackLoop: {
+    iterations: number;
+    stability: 'reinforcing' | 'homeostatic' | 'damping' | 'oscillatory';
+    netShift: number;
+    summary: string;
+  };
+  crossMeshBridges: CrossMeshBridge[];
+}
+
+export interface RelationshipProbeResult {
+  probeInput: string;
+  focusedRelationshipWord: string;
+  meta: RelationshipNodeMeta;
+  coupling: RelationshipBehaviorCoupling;
+  highlightedRelationshipWords: string[];
+  highlightedBehaviorWords: string[];
+  highlightedAspectChannels: AspectType[];
+  directNeighbors: Array<{ word: string; weight: number; aspect: AspectType }>;
+  summary: string;
+}
+
 

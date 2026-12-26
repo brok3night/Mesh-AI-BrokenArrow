@@ -1,6 +1,8 @@
 import React from 'react';
 import {
+  ChevronRight,
   Compass,
+  CornerDownRight,
   Cpu,
   Maximize2,
   Menu,
@@ -11,17 +13,32 @@ import {
 } from 'lucide-react';
 import type { AppView } from './TopBar';
 
+export type LeftMenuTabTone =
+  | 'accent'
+  | 'violet'
+  | 'amber'
+  | 'rose'
+  | 'sky'
+  | 'emerald'
+  | 'fuchsia'
+  | 'default';
+
 export interface LeftMenuTabItem {
   id: string;
   label: string;
   badge?: string | number;
   icon?: React.ComponentType<{ className?: string }>;
+  tone?: LeftMenuTabTone;
+  group?: 'primary' | 'subsection' | 'utility';
 }
 
 interface UnifiedLeftMenuProps {
   activeView: AppView;
   onSelectView: (view: AppView) => void;
+  sectionLabel: string;
   contextLabel: string;
+  contextTone?: LeftMenuTabTone;
+  onClickSectionBreadcrumb?: () => void;
   tabs: LeftMenuTabItem[];
   activeTabId: string;
   onSelectTab: (tabId: string) => void;
@@ -38,6 +55,52 @@ interface UnifiedLeftMenuProps {
   children: React.ReactNode;
 }
 
+const TONE_VARS: Record<
+  LeftMenuTabTone,
+  { text: string; soft: string; border: string }
+> = {
+  accent: {
+    text: 'var(--accent-text)',
+    soft: 'var(--accent-soft)',
+    border: 'var(--accent-border)',
+  },
+  violet: {
+    text: 'var(--tone-violet)',
+    soft: 'var(--tone-violet-soft)',
+    border: 'var(--tone-violet-border)',
+  },
+  amber: {
+    text: 'var(--tone-amber)',
+    soft: 'var(--tone-amber-soft)',
+    border: 'var(--tone-amber-border)',
+  },
+  rose: {
+    text: 'var(--tone-rose)',
+    soft: 'var(--tone-rose-soft)',
+    border: 'var(--tone-rose-border)',
+  },
+  sky: {
+    text: 'var(--tone-sky)',
+    soft: 'var(--tone-sky-soft)',
+    border: 'var(--tone-sky-border)',
+  },
+  emerald: {
+    text: 'var(--tone-emerald)',
+    soft: 'var(--tone-emerald-soft)',
+    border: 'var(--tone-emerald-border)',
+  },
+  fuchsia: {
+    text: 'var(--tone-fuchsia)',
+    soft: 'var(--tone-fuchsia-soft)',
+    border: 'var(--tone-fuchsia-border)',
+  },
+  default: {
+    text: 'var(--text-primary)',
+    soft: 'var(--bg-elevated)',
+    border: 'var(--border-strong)',
+  },
+};
+
 const SECTION_ITEMS: Array<{
   id: AppView;
   label: string;
@@ -51,7 +114,10 @@ const SECTION_ITEMS: Array<{
 export const UnifiedLeftMenu: React.FC<UnifiedLeftMenuProps> = ({
   activeView,
   onSelectView,
+  sectionLabel,
   contextLabel,
+  contextTone = 'accent',
+  onClickSectionBreadcrumb,
   tabs,
   activeTabId,
   onSelectTab,
@@ -67,6 +133,60 @@ export const UnifiedLeftMenu: React.FC<UnifiedLeftMenuProps> = ({
   children,
 }) => {
   if (isHidden) return null;
+
+  const subsectionTabs = tabs.filter((t) => t.group === 'subsection');
+  const persistentTabs = tabs.filter((t) => t.group !== 'subsection');
+  const contextVars = TONE_VARS[contextTone];
+
+  const renderTabButton = (tab: LeftMenuTabItem, isSubsectionRow = false) => {
+    const isSelected = activeTabId === tab.id;
+    const Icon = tab.icon;
+    const isDistinctColor = tab.group === 'utility' || isSubsectionRow;
+    const tone = TONE_VARS[tab.tone ?? (tab.group === 'utility' ? 'violet' : 'accent')];
+
+    const buttonStyle: React.CSSProperties = {
+      borderRadius: 'var(--radius-control)',
+      ...(isSelected
+        ? {
+            backgroundColor: tone.soft,
+            borderColor: tone.border,
+            color: tone.text,
+          }
+        : isDistinctColor
+        ? {
+            backgroundColor: 'var(--bg-surface-alt)',
+            borderColor: tone.border,
+            color: tone.text,
+          }
+        : undefined),
+    };
+
+    return (
+      <button
+        key={tab.id}
+        type="button"
+        role="tab"
+        aria-selected={isSelected}
+        onClick={() => onSelectTab(tab.id)}
+        className={`px-2.5 py-1 text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer flex items-center gap-1.5 border ${
+          isSelected
+            ? 'font-semibold'
+            : isDistinctColor
+            ? 'hover:opacity-100 opacity-85'
+            : 'bg-[var(--bg-surface-alt)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+        }`}
+        style={buttonStyle}
+      >
+        {Icon && <Icon className="w-3 h-3 shrink-0" aria-hidden="true" />}
+        <span>{tab.label}</span>
+        {tab.badge !== undefined && (
+          <span className="font-mono tabular-nums text-[10px] opacity-80">
+            {tab.badge}
+          </span>
+        )}
+      </button>
+    );
+  };
 
   const renderBrand = (compact?: boolean) => (
     <button
@@ -175,44 +295,65 @@ export const UnifiedLeftMenu: React.FC<UnifiedLeftMenuProps> = ({
         </nav>
       </div>
 
-      {/* Self-Propagating Context Tab Strip */}
+      {/* Breadcrumb + Subsection Options + Persistent Breadcrumb Tabs */}
       <div className="px-3 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-1.5 shrink-0">
-        <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-[var(--text-muted)]">
-          <span className="truncate">{contextLabel}</span>
-          <span className="tabular-nums shrink-0">{tabs.length} tabs</span>
+        <div
+          aria-label="Menu breadcrumb"
+          className="flex items-center justify-between gap-2 text-[10px] font-mono min-w-0"
+        >
+          <div className="flex items-center gap-1 min-w-0">
+            {onClickSectionBreadcrumb ? (
+              <button
+                type="button"
+                onClick={onClickSectionBreadcrumb}
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                {sectionLabel}
+              </button>
+            ) : (
+              <span className="text-[var(--text-muted)] whitespace-nowrap shrink-0">
+                {sectionLabel}
+              </span>
+            )}
+            <ChevronRight
+              className="w-3 h-3 text-[var(--text-muted)] opacity-70 shrink-0"
+              aria-hidden="true"
+            />
+            <span
+              className="font-semibold truncate"
+              style={{ color: contextVars.text }}
+            >
+              {contextLabel}
+            </span>
+          </div>
+          <span className="tabular-nums text-[var(--text-muted)] shrink-0">
+            {tabs.length} tabs
+          </span>
         </div>
+
+        {/* New Subsection Options directly underneath the breadcrumb */}
+        {subsectionTabs.length > 0 && (
+          <div
+            role="tablist"
+            aria-label={`${contextLabel} options`}
+            className="flex items-center gap-1 overflow-x-auto pb-0.5 pl-1"
+          >
+            <CornerDownRight
+              className="w-3 h-3 shrink-0 opacity-75"
+              style={{ color: contextVars.text }}
+              aria-hidden="true"
+            />
+            {subsectionTabs.map((tab) => renderTabButton(tab, true))}
+          </div>
+        )}
+
+        {/* Persistent Navigation & Colored Utility Breadcrumb Tabs (e.g., Meshes, Inspector) */}
         <div
           role="tablist"
-          aria-label={`${contextLabel} panels`}
+          aria-label={`${sectionLabel} navigation tabs`}
           className="flex items-center gap-1 overflow-x-auto pb-0.5"
         >
-          {tabs.map((tab) => {
-            const isSelected = activeTabId === tab.id;
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => onSelectTab(tab.id)}
-                className={`px-2.5 py-1 text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer flex items-center gap-1.5 border ${
-                  isSelected
-                    ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-text)]'
-                    : 'bg-[var(--bg-surface-alt)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
-                }`}
-                style={{ borderRadius: 'var(--radius-control)' }}
-              >
-                {Icon && <Icon className="w-3 h-3 shrink-0" aria-hidden="true" />}
-                <span>{tab.label}</span>
-                {tab.badge !== undefined && (
-                  <span className="font-mono tabular-nums text-[10px] opacity-80">
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+          {persistentTabs.map((tab) => renderTabButton(tab, false))}
         </div>
       </div>
 

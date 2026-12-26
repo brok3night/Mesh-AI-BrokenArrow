@@ -85,8 +85,8 @@ export const MESH_FUNCTIONAL_ROLE_SPECS: MeshFunctionalRoleSpec[] = [
     },
     distinctFromOthers:
       'Does not store world definitions (Definitional), execute spectral/tensor signature inversions alone (Behaviors), verify 5-invariant identityhood (Identity), or render final clause grammar (Speech).',
-    inputsFrom: ['damp', 'identity', 'speech', 'behaviors'],
-    outputsTo: ['behaviors', 'definitional', 'identity', 'speech', 'damp', 'audio'],
+    inputsFrom: ['damp', 'identity', 'speech', 'behaviors', 'relationships'],
+    outputsTo: ['behaviors', 'relationships', 'definitional', 'identity', 'speech', 'damp', 'audio'],
   },
   {
     meshId: 'behaviors',
@@ -98,12 +98,12 @@ export const MESH_FUNCTIONAL_ROLE_SPECS: MeshFunctionalRoleSpec[] = [
     accentColor: '#10B981',
     canonicalFocusNode: 'cascade',
     oneLineMandate:
-      'Supplies executable relational operators, 6×6 aspect-pair transduction, polarity shifts, and rational algorithm strategies that power every other mesh.',
+      'Supplies executable relational operators, 6×6 aspect-pair transduction, polarity shifts, and rational algorithm strategies that bidirectionally couple with Relationships.',
     axes: {
       collective: {
         headline: 'Executable Strategy Coordinator',
         detail:
-          'Co-leads with System by turning abstract question intent into concrete operational signatures (inversion, ablation, convergence, harmonic mapping, recursion).',
+          'Co-leads with System by turning abstract question intent and active relationship types into concrete operational signatures (inversion, ablation, convergence, harmonic mapping, iteration).',
         horizonTag: 'Algorithm hub',
       },
       algorithmic: {
@@ -113,10 +113,10 @@ export const MESH_FUNCTIONAL_ROLE_SPECS: MeshFunctionalRoleSpec[] = [
         horizonTag: 'Operator dispatch',
       },
       relational: {
-        headline: 'Aspect-Pair & Primitive Mechanics',
+        headline: 'Aspect-Pair & Feedback Coupling',
         detail:
-          'Encodes relationships between the 6 aspects, 12 relational primitives, 5 behavioral polarities (unifying, bridging, differentiating, cyclic, privative), and target manifolds.',
-        horizonTag: '6×6 tensor + 12 prims',
+          'Executes operators steered by Relationships types and feeds back to strengthen, weaken, invert, or form relationships across all 6 aspects.',
+        horizonTag: '6×6 tensor ↔ rels',
       },
       temporal: {
         headline: 'Multi-Order Walk Horizon (k)',
@@ -132,15 +132,63 @@ export const MESH_FUNCTIONAL_ROLE_SPECS: MeshFunctionalRoleSpec[] = [
       },
     },
     distinctFromOthers:
-      'Does not parse English phrasing (System), house domain facts (Definitional), assert subjective first-person reality (Identity), track multi-turn pronoun references (DAMP), or plot waveforms (Audio).',
-    inputsFrom: ['system', 'identity', 'definitional'],
-    outputsTo: ['definitional', 'identity', 'system', 'speech', 'damp', 'audio'],
+      'Does not store static relationship archetypes (Relationships), parse English phrasing (System), house domain facts (Definitional), assert subjective reality (Identity), track multi-turn pronoun references (DAMP), or plot waveforms (Audio).',
+    inputsFrom: ['system', 'relationships', 'identity', 'definitional'],
+    outputsTo: ['relationships', 'definitional', 'identity', 'system', 'speech', 'damp', 'audio'],
+  },
+  {
+    meshId: 'relationships',
+    label: 'Relationships Mesh',
+    shortLabel: 'Relationships',
+    rank: 2,
+    hubRole: 'coordinated_domain',
+    hubRoleLabel: 'Relation Taxonomy & Coupling',
+    accentColor: '#EC4899',
+    canonicalFocusNode: 'dependency',
+    oneLineMandate:
+      'Differentiates structural relationship types (dependency, causation, hierarchy, reciprocity, composition, polarity, opposition) from executable behaviors and drives bidirectional feedback across all 6 aspects and POS strata.',
+    axes: {
+      collective: {
+        headline: 'Typed Relation Substrate',
+        detail:
+          'Separates what kind of structural bond holds between concepts from what action operator executes on them, anchoring POS and aspect interfaces for all sibling meshes.',
+        horizonTag: 'Relation ontology',
+      },
+      algorithmic: {
+        headline: 'Bidirectional R↔B Equilibrium Feedback',
+        detail:
+          'Iterates coupled feedback between relationship activations (R_t) and behavior operators (B_t) until reaching homeostatic, reinforcing, damping, or oscillatory equilibrium.',
+        horizonTag: 'Coupled R↔B loop',
+      },
+      relational: {
+        headline: '12 Primitives & 16 Specialized Types',
+        detail:
+          'Organizes directionality, transitivity, topology roles, relational postures, and relocated connectors linked directly to the 6 aspects and 4 parts of speech.',
+        horizonTag: 'Typed edges + POS',
+      },
+      temporal: {
+        headline: 'Structural Regime Stability',
+        detail:
+          'Tracks how structural ties persist, strengthen, weaken, invert, or form across iterative reasoning cycles and turn-level behavioral enactments.',
+        horizonTag: 'Iterative step t',
+      },
+      accumulative: {
+        headline: 'Evolving Relation Strengths',
+        detail:
+          'Records equilibrium shifts from every behavior-to-relationship feedback cycle while keeping its closed circular taxonomy strictly intact.',
+        horizonTag: 'Closed taxonomy',
+      },
+    },
+    distinctFromOthers:
+      'Does not execute procedural transforms (Behaviors), parse user questions (System), define world vocabulary (Definitional), verify entity selfhood (Identity), inflect sentences (Speech), enforce turn DAG order (DAMP), or generate waveforms (Audio).',
+    inputsFrom: ['behaviors', 'system', 'definitional', 'identity', 'speech'],
+    outputsTo: ['behaviors', 'system', 'definitional', 'identity', 'speech', 'damp', 'audio'],
   },
   {
     meshId: 'definitional',
     label: 'Definitional Mesh',
     shortLabel: 'Definitional',
-    rank: 2,
+    rank: 3,
     hubRole: 'coordinated_domain',
     hubRoleLabel: 'Semantic Substrate',
     accentColor: '#F59E0B',
@@ -151,7 +199,7 @@ export const MESH_FUNCTIONAL_ROLE_SPECS: MeshFunctionalRoleSpec[] = [
       collective: {
         headline: 'Grounded Meaning Substrate',
         detail:
-          'Supplies the objective conceptual territory that System queries, Behaviors operates on, Identity audits, and Speech articulates.',
+          'Supplies the objective conceptual territory that System queries, Behaviors operates on, Relationships types, Identity audits, and Speech articulates.',
         horizonTag: 'World lexicon',
       },
       algorithmic: {
@@ -180,15 +228,15 @@ export const MESH_FUNCTIONAL_ROLE_SPECS: MeshFunctionalRoleSpec[] = [
       },
     },
     distinctFromOthers:
-      'Does not decide reasoning strategy (Behaviors), parse user intent (System), enforce grammatical inflection (Speech), carry conversation turn state (DAMP), or represent time-domain audio (Audio).',
-    inputsFrom: ['system', 'behaviors'],
-    outputsTo: ['behaviors', 'identity', 'speech', 'damp', 'audio'],
+      'Does not decide reasoning strategy (Behaviors), classify relation types abstractly (Relationships), parse user intent (System), enforce grammatical inflection (Speech), carry conversation turn state (DAMP), or represent time-domain audio (Audio).',
+    inputsFrom: ['system', 'behaviors', 'relationships'],
+    outputsTo: ['behaviors', 'relationships', 'identity', 'speech', 'damp', 'audio'],
   },
   {
     meshId: 'identity',
     label: 'Identity Mesh',
     shortLabel: 'Identity',
-    rank: 3,
+    rank: 4,
     hubRole: 'coordinated_domain',
     hubRoleLabel: 'Invariant Audit & Control',
     accentColor: '#FB7185',
@@ -229,14 +277,14 @@ export const MESH_FUNCTIONAL_ROLE_SPECS: MeshFunctionalRoleSpec[] = [
     },
     distinctFromOthers:
       'Does not construct general syntactic clauses (Speech), store broad domain vocabulary (Definitional), or compute Fourier waveforms (Audio); it strictly judges coherence and steers control posture.',
-    inputsFrom: ['definitional', 'behaviors', 'system'],
-    outputsTo: ['behaviors', 'speech', 'damp'],
+    inputsFrom: ['definitional', 'behaviors', 'relationships', 'system'],
+    outputsTo: ['behaviors', 'relationships', 'speech', 'damp'],
   },
   {
     meshId: 'speech',
     label: 'Speech Mesh',
     shortLabel: 'Speech',
-    rank: 4,
+    rank: 5,
     hubRole: 'coordinated_domain',
     hubRoleLabel: 'Realization & Syntax Audit',
     accentColor: '#22D3EE',
@@ -277,14 +325,14 @@ export const MESH_FUNCTIONAL_ROLE_SPECS: MeshFunctionalRoleSpec[] = [
     },
     distinctFromOthers:
       'Does not invent conceptual truth (Definitional), retain multi-turn memory (DAMP), pick reasoning algorithms like inversion or abduction (Behaviors), or judge entity coherence (Identity).',
-    inputsFrom: ['identity', 'system', 'behaviors', 'definitional', 'damp'],
-    outputsTo: ['system', 'damp', 'audio'],
+    inputsFrom: ['identity', 'system', 'behaviors', 'relationships', 'definitional', 'damp'],
+    outputsTo: ['system', 'relationships', 'damp', 'audio'],
   },
   {
     meshId: 'damp',
     label: 'DAMP Mesh',
     shortLabel: 'DAMP',
-    rank: 5,
+    rank: 6,
     hubRole: 'coordinated_domain',
     hubRoleLabel: 'Acyclic Context & Continuance',
     accentColor: '#A78BFA',
@@ -325,14 +373,14 @@ export const MESH_FUNCTIONAL_ROLE_SPECS: MeshFunctionalRoleSpec[] = [
     },
     distinctFromOthers:
       'Does not perform syntactic clause formatting (Speech), define timeless lexical meaning (Definitional), or synthesize continuous spectral signals (Audio); it strictly manages acyclic order and multi-turn context.',
-    inputsFrom: ['identity', 'system', 'behaviors', 'definitional', 'speech'],
+    inputsFrom: ['identity', 'system', 'behaviors', 'relationships', 'definitional', 'speech'],
     outputsTo: ['audio', 'system', 'speech'],
   },
   {
     meshId: 'audio',
     label: 'Audio Output Mesh',
     shortLabel: 'Audio',
-    rank: 6,
+    rank: 7,
     hubRole: 'coordinated_domain',
     hubRoleLabel: 'Linear Signal & Spectral Output',
     accentColor: '#2DD4BF',
@@ -373,7 +421,7 @@ export const MESH_FUNCTIONAL_ROLE_SPECS: MeshFunctionalRoleSpec[] = [
     },
     distinctFromOthers:
       'Does not orchestrate queries (System), manage multi-turn prose context (DAMP), audit entity selfhood (Identity), or define non-acoustic world concepts (Definitional).',
-    inputsFrom: ['damp', 'definitional', 'behaviors', 'speech'],
+    inputsFrom: ['damp', 'definitional', 'behaviors', 'relationships', 'speech'],
     outputsTo: ['system'],
   },
 ];

@@ -98,6 +98,7 @@ const CONTRAST_SHIFT_CUES = new Set([
 const MESH_ACYCLIC_RANK: Record<NexusMeshId, number> = {
   system: 0,
   behaviors: 1,
+  relationships: 1.5,
   definitional: 2,
   identity: 3,
   speech: 4,
@@ -108,6 +109,7 @@ const MESH_ACYCLIC_RANK: Record<NexusMeshId, number> = {
 const MESH_LABEL: Record<NexusMeshId, string> = {
   system: 'System Nexus',
   behaviors: 'Behaviors Calculus',
+  relationships: 'Relationships Topology',
   definitional: 'Definitional Substrate',
   identity: 'Identity Layer',
   speech: 'Speech Realizer',
@@ -429,6 +431,7 @@ function verifyDampDag(edges: DampConnectiveEdge[]): {
   const meshes: NexusMeshId[] = [
     'system',
     'behaviors',
+    'relationships',
     'definitional',
     'identity',
     'speech',
@@ -438,6 +441,7 @@ function verifyDampDag(edges: DampConnectiveEdge[]): {
   const inDegree: Record<NexusMeshId, number> = {
     system: 0,
     behaviors: 0,
+    relationships: 0,
     definitional: 0,
     identity: 0,
     speech: 0,
@@ -447,6 +451,7 @@ function verifyDampDag(edges: DampConnectiveEdge[]): {
   const adj: Record<NexusMeshId, NexusMeshId[]> = {
     system: [],
     behaviors: [],
+    relationships: [],
     definitional: [],
     identity: [],
     speech: [],
@@ -826,6 +831,7 @@ export function computeDampModulateProfile(params: {
   const compScoreMap: Record<NexusMeshId, number> = {
     system: sysRelScore,
     behaviors: behRelScore,
+    relationships: (behRelScore + defRelScore) / 2,
     definitional: defRelScore,
     identity: idRelScore,
     speech: spRelScore,

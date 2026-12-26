@@ -40,11 +40,12 @@ const COORDINATED_MESH_POSITIONS: Record<
   Exclude<NexusMeshId, 'system' | 'behaviors'>,
   { x: number; y: number }
 > = {
-  definitional: { x: 400, y: 54 },
-  identity: { x: 145, y: 170 },
-  speech: { x: 655, y: 170 },
-  damp: { x: 205, y: 292 },
-  audio: { x: 595, y: 292 },
+  definitional: { x: 400, y: 50 },
+  relationships: { x: 400, y: 312 },
+  identity: { x: 140, y: 158 },
+  speech: { x: 660, y: 158 },
+  damp: { x: 185, y: 282 },
+  audio: { x: 615, y: 282 },
 };
 
 const HUB_POSITIONS = {
@@ -82,7 +83,8 @@ export const MeshArchitectureView: React.FC<MeshArchitectureViewProps> = ({
         priorDampContext ?? null,
         models.damp,
         liveAwareness ?? null,
-        models.audio
+        models.audio,
+        models.relationships
       ),
     [committedQuery, models, customStoredSignatures, priorDampContext, liveAwareness]
   );

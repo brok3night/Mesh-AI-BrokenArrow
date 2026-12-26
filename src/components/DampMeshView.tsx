@@ -16,6 +16,7 @@ import { DampProbeResult, NexusMeshId } from '../types/system';
 const MESH_NODE_COLORS: Record<NexusMeshId, string> = {
   system: '#22D3EE',
   behaviors: '#F59E0B',
+  relationships: '#EC4899',
   definitional: '#10B981',
   identity: '#FB7185',
   speech: '#A78BFA',

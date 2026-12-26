@@ -30,6 +30,8 @@ import {
   IdentityProbeResult,
   IdentityWordMeta,
   NexusMeshId,
+  RelationshipNodeMeta,
+  RelationshipProbeResult,
   SpeechProbeResult,
   SpeechWordMeta,
   StoredOperationSignature,
@@ -38,6 +40,7 @@ import {
 import { FlowInquiryPanel } from './FlowInquiryPanel';
 import { SignatureGlyph } from './SignatureGlyph';
 import { BehaviorsInspectorPanel } from './BehaviorsMeshView';
+import { RelationshipsInspectorPanel } from './RelationshipsMeshView';
 import { IdentityInspectorPanel } from './IdentityMeshView';
 import { SpeechInspectorPanel } from './SpeechMeshView';
 import { DampInspectorPanel } from './DampMeshView';
@@ -107,6 +110,11 @@ interface WordInspectorProps {
   audioInspection?: {
     probeResult: AudioProbeResult;
   };
+  relationshipsMetaMap?: Record<string, RelationshipNodeMeta>;
+  relationshipsInspection?: {
+    probeResult: RelationshipProbeResult | null;
+    onJumpToMeshNode: (meshId: 'system' | 'behaviors' | 'definitional' | 'identity' | 'speech' | 'damp' | 'audio', node: string) => void;
+  };
   headerTitle?: string;
   onChangeMaxOrder: (val: number) => void;
   onChangeAlpha: (val: number) => void;
@@ -151,6 +159,8 @@ export const WordInspector: React.FC<WordInspectorProps> = ({
   dampInspection,
   audioMetaMap,
   audioInspection,
+  relationshipsMetaMap,
+  relationshipsInspection,
   headerTitle = 'Closed Word Set',
   onChangeMaxOrder,
   onChangeAlpha,
@@ -176,6 +186,8 @@ export const WordInspector: React.FC<WordInspectorProps> = ({
     ? 'identity'
     : speechInspection
     ? 'speech'
+    : relationshipsInspection
+    ? 'relationships'
     : behaviorsInspection
     ? 'behaviors'
     : systemMetaMap
@@ -188,6 +200,7 @@ export const WordInspector: React.FC<WordInspectorProps> = ({
     | 'inversion'
     | 'flow'
     | 'reasoning'
+    | 'relations'
     | 'reality'
     | 'syntax'
     | 'damp'
@@ -203,6 +216,8 @@ export const WordInspector: React.FC<WordInspectorProps> = ({
       ? 'reality'
       : meshMode === 'speech'
       ? 'syntax'
+      : meshMode === 'relationships'
+      ? 'relations'
       : meshMode === 'behaviors'
       ? 'reasoning'
       : 'telemetry'
@@ -216,14 +231,18 @@ export const WordInspector: React.FC<WordInspectorProps> = ({
     const modeChanged = prevMeshModeRef.current !== meshMode;
     prevMeshModeRef.current = meshMode;
 
-    if (modeChanged) {
-      if (meshMode === 'audio') setInspectorTab('linear');
-      else if (meshMode === 'damp') setInspectorTab('damp');
-      else if (meshMode === 'identity') setInspectorTab('reality');
-      else if (meshMode === 'speech') setInspectorTab('syntax');
-      else if (meshMode === 'behaviors') setInspectorTab('reasoning');
-      else setInspectorTab('telemetry');
-    }
+    if (!modeChanged) return;
+
+    setInspectorTab((current) => {
+      if (current === 'linear' && meshMode !== 'audio') return 'telemetry';
+      if (current === 'damp' && meshMode !== 'damp') return 'telemetry';
+      if (current === 'reality' && meshMode !== 'identity') return 'telemetry';
+      if (current === 'syntax' && meshMode !== 'speech') return 'telemetry';
+      if (current === 'relations' && meshMode !== 'relationships') return 'telemetry';
+      if (current === 'reasoning' && meshMode !== 'behaviors') return 'telemetry';
+      if (current === 'flow' && meshMode !== 'definitional') return 'telemetry';
+      return current;
+    });
   }, [meshMode]);
 
   const wordObj = model.wordMap[selectedWord];
@@ -231,6 +250,7 @@ export const WordInspector: React.FC<WordInspectorProps> = ({
   const compareSig = compareWord ? model.signatures[compareWord] : undefined;
   const sysMeta = systemMetaMap?.[selectedWord];
   const bMeta = behaviorsMetaMap?.[selectedWord];
+  const rMeta = relationshipsMetaMap?.[selectedWord];
   const idMeta = identityMetaMap?.[selectedWord];
   const sMeta = speechMetaMap?.[selectedWord];
   const dMeta = dampMetaMap?.[selectedWord];
@@ -244,6 +264,7 @@ export const WordInspector: React.FC<WordInspectorProps> = ({
     if (
       systemMetaMap ||
       behaviorsInspection ||
+      relationshipsInspection ||
       identityInspection ||
       speechInspection ||
       dampInspection ||
@@ -256,6 +277,7 @@ export const WordInspector: React.FC<WordInspectorProps> = ({
   }, [
     systemMetaMap,
     behaviorsInspection,
+    relationshipsInspection,
     identityInspection,
     speechInspection,
     dampInspection,
@@ -754,6 +776,19 @@ export const WordInspector: React.FC<WordInspectorProps> = ({
               Syntax
             </button>
           )}
+          {relationshipsInspection && (
+            <button
+              type="button"
+              onClick={() => setInspectorTab('relations')}
+              className={`flex-1 px-1.5 py-1 text-[11px] font-medium rounded-[var(--radius-control)] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                inspectorTab === 'relations'
+                  ? 'bg-[#EC489922] text-[#EC4899]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Coupling
+            </button>
+          )}
           {behaviorsInspection && (
             <button
               type="button"
@@ -802,6 +837,7 @@ export const WordInspector: React.FC<WordInspectorProps> = ({
           </button>
           {!systemMetaMap &&
             !behaviorsInspection &&
+            !relationshipsInspection &&
             !identityInspection &&
             !speechInspection &&
             !dampInspection &&
@@ -875,6 +911,16 @@ export const WordInspector: React.FC<WordInspectorProps> = ({
             onSelectWord={onSelectWord}
             onSetCompareWord={onSetCompareWord}
             onInspectCrossMesh={onInspectCrossMesh}
+          />
+        </div>
+      ) : inspectorTab === 'relations' && relationshipsInspection && rMeta ? (
+        <div className="flex-1 overflow-y-auto p-4">
+          <RelationshipsInspectorPanel
+            word={selectedWord}
+            meta={rMeta}
+            probeResult={relationshipsInspection.probeResult}
+            onSelectWord={onSelectWord}
+            onJumpToMeshNode={relationshipsInspection.onJumpToMeshNode}
           />
         </div>
       ) : inspectorTab === 'inversion' ? (
